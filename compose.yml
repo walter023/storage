@@ -1,0 +1,37 @@
+services:
+  media-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: media-api:${MEDIA_API_TAG:-latest}
+    container_name: media-api
+    restart: unless-stopped
+    init: true
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.5
+    pids_limit: 64
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      CONFIG_PATH: /app/config/projects.json
+      MEDIA_DIR: /srv/media
+      DB_PATH: /app/data/media.db
+      TMPDIR: /tmp
+    volumes:
+      - /srv/apps/media-api/config/projects.json:/app/config/projects.json:ro
+      - /srv/apps/media-api/data:/app/data
+      - /srv/media:/srv/media
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,uid=10001,gid=10001,mode=0700
+    networks:
+      - caddy_net
+
+networks:
+  caddy_net:
+    external: true

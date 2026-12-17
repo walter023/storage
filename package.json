@@ -12,7 +12,8 @@
     "test": "node --test test/*.test.ts",
     "test:integration": "node --test test/integration/*.test.ts",
     "gen-token": "node src/cli/gen-token.ts",
-    "reconcile": "node src/cli/reconcile.ts"
+    "reconcile": "node src/cli/reconcile.ts",
+    "backup": "node src/cli/backup.ts"
   },
   "dependencies": {},
   "devDependencies": {}

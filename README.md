@@ -33,7 +33,7 @@ api/
 │   ├── db.ts                # node:sqlite index and oldest-50% prune selection
 │   ├── concurrency.ts       # Global encode semaphore + per-project async mutex
 │   ├── handlers/            # upload, stats, delete, health
-│   └── cli/                 # gen-token.ts, reconcile.ts
+│   └── cli/                 # gen-token.ts, reconcile.ts, backup.ts
 ├── test/                    # Unit & HTTP tests (node:test) + Docker libvips integration
 ├── config/                  # projects.example.json (real projects.json stays out of git)
 ├── deploy/                  # deploy.sh (tag deploy + rollback), backup.sh (VACUUM INTO)
@@ -43,7 +43,7 @@ api/
 
 ---
 
-## Planned Endpoints
+## Endpoints
 
 | Method | Path | Auth | Description |
 | :--- | :--- | :--- | :--- |
@@ -54,15 +54,55 @@ api/
 
 ---
 
-## Commands (Node.js 24+)
+## Local Commands (Node.js 24+)
 
 ```bash
-# Run unit and HTTP tests (zero npm dependencies)
+# Run unit and end-to-end HTTP tests (zero npm dependencies)
 node --run test
 
-# Run Docker/libvips integration tests
+# Run Docker/libvips integration tests (requires libvips-tools)
 node --run test:integration
 
 # Generate a 256-bit Bearer token and its SHA-256 hash
 node --run gen-token
+
+# Inspect disk-vs-SQLite drift (dry-run by default; pass --apply to repair)
+node --run reconcile
 ```
+
+---
+
+## Self-Managed VPS Deployment (Zero Third-Party CI/CD)
+
+1. **Read-Only GitHub Deploy Key on VPS:**
+   - Generate a dedicated Ed25519 key (`ssh-keygen -t ed25519 -f ~/.ssh/github_media_api_deploy -N ""`).
+   - Add the public key to GitHub → *Settings → Deploy keys* with **read-only** access (leave *Allow write access* unchecked).
+   - Map host alias `github-media-api` in `~/.ssh/config` and clone into `/srv/apps/media-api/repo`.
+   - Keep `/srv/apps/media-api/config/projects.json` (`640 walter:media-api`), `/srv/apps/media-api/data/`, and `/srv/media/` **outside** the Git working tree.
+
+2. **Caddy Real Client IP Header:**
+   - Inside `handle /v1/*` in `/srv/caddy/Caddyfile`, forward the unspoofable peer IP:
+     ```caddyfile
+     reverse_proxy media-api:3000 {
+         header_up X-Real-IP {remote_host}
+     }
+     ```
+
+3. **Release & Deploy by Git Tag:**
+   ```bash
+   # From workstation:
+   git tag v0.1.0 && git push origin v0.1.0
+
+   # On VPS:
+   /srv/apps/media-api/repo/deploy/deploy.sh v0.1.0
+   ```
+   `deploy.sh` checks out the tag, builds locally, runs all unit + real `libvips` tests inside an air-gapped hardened container (`--network=none --read-only`), snapshots the running image as `media-api:previous`, recreates the container, waits for Docker `HEALTHCHECK`, and automatically rolls back if health fails.
+
+4. **Hot Backups & Reconciliation:**
+   ```bash
+   # Hot WAL-safe SQLite + config backup (7-day retention in /srv/backups/media-api)
+   sudo /srv/apps/media-api/repo/deploy/backup.sh
+
+   # Dry-run disk-vs-SQLite reconciliation inside running container
+   docker exec media-api node src/cli/reconcile.ts
+   ```

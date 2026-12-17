@@ -1,0 +1,21 @@
+# Exclude version control, secrets, tests, docs, and runtime data from image layers
+.git
+.gitignore
+.dockerignore
+README.md
+tsconfig.json
+config/
+data/
+media/
+tmp/
+test/
+deploy/
+node_modules/
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+.idea/

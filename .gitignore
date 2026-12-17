@@ -1,0 +1,20 @@
+# Runtime secrets and local configuration (never commit real token hashes or secrets)
+config/projects.json
+config/*.secret*
+.env
+.env.*
+
+# Runtime state, databases, and uploaded media
+data/
+media/
+tmp/
+*.db
+*.db-wal
+*.db-shm
+
+# Accidental dependencies, logs, and OS/IDE noise
+node_modules/
+*.log
+.DS_Store
+.idea/
+*.iml

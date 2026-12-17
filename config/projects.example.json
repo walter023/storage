@@ -1,0 +1,13 @@
+{
+  "publicBaseUrl": "https://media.sinverguenza.tech",
+  "maxUploadBytes": 10485760,
+  "projects": {
+    "return-earn": {
+      "tokenSha256s": [
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "quotaBytes": 5368709120,
+      "visibility": "public"
+    }
+  }
+}

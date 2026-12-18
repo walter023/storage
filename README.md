@@ -20,7 +20,7 @@ Designed to run behind a global **Caddy** reverse proxy on a single hardened Lin
 ## Repository Layout
 
 ```text
-api/
+media-api/
 ├── src/
 │   ├── server.ts            # Process bootstrap, HTTP timeouts, graceful shutdown
 │   ├── app.ts               # Dependency-injected HTTP router and request pipeline
